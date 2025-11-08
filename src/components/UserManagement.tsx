@@ -15,7 +15,8 @@ const UserManagement: React.FC = () => {
     contrasena: '',
     rol: RoleName.VIEWER, // Default role
   });
-  const [selectedRole, setSelectedRole] = useState<RoleName>(RoleName.VIEWER);
+  const [editedUserData, setEditedUserData] = useState<User | null>(null);
+  const [editPassword, setEditPassword] = useState<string>('');
 
   useEffect(() => {
     fetchUsersAndRoles();
@@ -58,21 +59,41 @@ const UserManagement: React.FC = () => {
 
   const openEditModal = (user: User) => {
     setCurrentUser(user);
-    setSelectedRole(user.rol.rol);
+    setEditedUserData({ ...user }); // Initialize editedUserData with current user's data
+    setEditPassword(''); // Initialize editPassword to empty
     setShowEditModal(true);
   };
 
-  const handleUpdateUserRole = async (e: React.FormEvent) => {
+  const handleEditedUserChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    if (name === "rol") {
+      setEditedUserData((prev) => (prev ? { ...prev, rol: { ...prev.rol, rol: value as RoleName } } : null));
+    } else {
+      setEditedUserData((prev) => (prev ? { ...prev, [name]: value } : null));
+    }
+  };
+
+  const handleUpdateUser = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!currentUser) return;
+    if (!editedUserData) return;
     try {
-      await UserService.updateUserRole(currentUser.id, selectedRole);
+      const updateData: UpdateUserDto = {
+        nombre: editedUserData.nombre,
+        usuario: editedUserData.usuario,
+        rol: editedUserData.rol.rol,
+      };
+      if (editPassword) {
+        updateData.contrasena = editPassword;
+      }
+      await UserService.updateUser(editedUserData.id, updateData);
       setShowEditModal(false);
       setCurrentUser(null);
+      setEditedUserData(null);
+      setEditPassword(''); // Clear password field after update
       fetchUsersAndRoles();
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to update user role.');
-      console.error('Error updating user role:', err);
+      setError(err.response?.data?.message || 'Failed to update user.');
+      console.error('Error updating user:', err);
     }
   };
 
@@ -130,7 +151,7 @@ const UserManagement: React.FC = () => {
                     onClick={() => openEditModal(user)}
                     className="bg-yellow-500 hover:bg-yellow-700 text-white font-bold py-1 px-2 rounded mr-2"
                   >
-                    Editar Rol
+                    Editar
                   </button>
                   <button
                     onClick={() => handleDeleteUser(user.id)}
@@ -232,12 +253,40 @@ const UserManagement: React.FC = () => {
         </div>
       )}
 
-      {/* Edit User Role Modal */}
-      {showEditModal && currentUser && (
+      {/* Edit User Modal */}
+      {showEditModal && currentUser && editedUserData && (
         <div className="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center">
           <div className="bg-white p-6 rounded-lg shadow-lg w-1/3">
-            <h2 className="text-xl font-bold mb-4">Editar Rol de {currentUser.usuario}</h2>
-            <form onSubmit={handleUpdateUserRole}>
+            <h2 className="text-xl font-bold mb-4">Editar Usuario: {currentUser.usuario}</h2>
+            <form onSubmit={handleUpdateUser}>
+              <div className="mb-4">
+                <label className="block text-gray-700 text-sm font-bold mb-2" htmlFor="edit-nombre">
+                  Nombre
+                </label>
+                <input
+                  type="text"
+                  name="nombre"
+                  id="edit-nombre"
+                  value={editedUserData.nombre}
+                  onChange={handleEditedUserChange}
+                  className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                  required
+                />
+              </div>
+              <div className="mb-4">
+                <label className="block text-gray-700 text-sm font-bold mb-2" htmlFor="edit-usuario">
+                  Usuario
+                </label>
+                <input
+                  type="text"
+                  name="usuario"
+                  id="edit-usuario"
+                  value={editedUserData.usuario}
+                  onChange={handleEditedUserChange}
+                  className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                  required
+                />
+              </div>
               <div className="mb-4">
                 <label className="block text-gray-700 text-sm font-bold mb-2" htmlFor="edit-rol">
                   Rol
@@ -245,8 +294,8 @@ const UserManagement: React.FC = () => {
                 <select
                   name="rol"
                   id="edit-rol"
-                  value={selectedRole}
-                  onChange={(e) => setSelectedRole(e.target.value as RoleName)}
+                  value={editedUserData.rol.rol}
+                  onChange={handleEditedUserChange}
                   className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
                   required
                 >
@@ -256,6 +305,20 @@ const UserManagement: React.FC = () => {
                     </option>
                   ))}
                 </select>
+              </div>
+              <div className="mb-4">
+                <label className="block text-gray-700 text-sm font-bold mb-2" htmlFor="edit-contrasena">
+                  Contraseña
+                </label>
+                <input
+                  type="password"
+                  name="contrasena"
+                  id="edit-contrasena"
+                  value={editPassword}
+                  onChange={(e) => setEditPassword(e.target.value)}
+                  className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                  placeholder="ingresar la nueva contraseña"
+                />
               </div>
               <div className="flex justify-end">
                 <button

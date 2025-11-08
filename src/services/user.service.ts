@@ -30,6 +30,13 @@ export interface RegisterUserDto {
   rol: RoleName;
 }
 
+export interface UpdateUserDto {
+  nombre: string;
+  usuario: string;
+  rol: RoleName;
+  contrasena?: string; // Make password optional
+}
+
 const UserService = {
   getAllUsers: async (): Promise<User[]> => {
     const response = await api.get<User[]>('/auth/users');
@@ -38,6 +45,11 @@ const UserService = {
 
   registerUser: async (userData: RegisterUserDto): Promise<User> => {
     const response = await api.post<User>('/auth/register', userData);
+    return response.data;
+  },
+
+  updateUser: async (id: number, userData: UpdateUserDto): Promise<User> => {
+    const response = await api.patch<User>(`/auth/users/${id}`, userData);
     return response.data;
   },
 
@@ -57,3 +69,4 @@ const UserService = {
 };
 
 export default UserService;
+
