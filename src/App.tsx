@@ -1,35 +1,75 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
-import './App.css'
+import React from 'react';
+import { Routes, Route, Link, useNavigate } from 'react-router-dom';
+import Home from './components/Home';
+import ReservationForm from './components/ReservationForm';
+import Dashboard from './components/Dashboard';
+import TableManagement from './components/TableManagement';
+import CustomerHistory from './components/CustomerHistory';
+import Login from './components/Auth/Login';
+import Register from './components/Auth/Register';
+import ProtectedRoute from './components/ProtectedRoute';
+import { useAuth } from './context/AuthContext';
+import './App.css';
 
 function App() {
-  const [count, setCount] = useState(0)
+  const { isAuthenticated, logout, loading } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login');
+  };
+
+  if (loading) {
+    return <div className="flex items-center justify-center min-h-screen text-xl">Loading application...</div>;
+  }
 
   return (
-    <>
-      <div>
-        <a href="https://vite.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.tsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
-    </>
-  )
+    <div className="min-h-screen bg-gray-100">
+      <nav className="bg-blue-600 p-4 text-white">
+        <ul className="flex space-x-4 items-center">
+          <li>
+            <Link to="/" className="hover:underline">Home</Link>
+          </li>
+          <li>
+            <Link to="/reserve" className="hover:underline">Reservar</Link>
+          </li>
+          <li>
+            <Link to="/dashboard" className="hover:underline">Dashboard</Link>
+          </li>
+          <li>
+            <Link to="/tables" className="hover:underline">Gestión de Mesas</Link>
+          </li>
+          <li>
+            <Link to="/customers" className="hover:underline">Historial de Clientes</Link>
+          </li>
+          <li className="ml-auto">
+            {isAuthenticated ? (
+              <button onClick={handleLogout} className="hover:underline bg-red-500 px-3 py-1 rounded">Logout</button>
+            ) : (
+              <div className="flex space-x-4">
+                <Link to="/login" className="hover:underline">Login</Link>
+                <Link to="/register" className="hover:underline">Register</Link>
+              </div>
+            )}
+          </li>
+        </ul>
+      </nav>
+
+      <main className="container mx-auto mt-4">
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+
+          <Route path="/" element={<ProtectedRoute><Home /></ProtectedRoute>} />
+          <Route path="/reserve" element={<ProtectedRoute><ReservationForm /></ProtectedRoute>} />
+          <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+          <Route path="/tables" element={<ProtectedRoute><TableManagement /></ProtectedRoute>} />
+          <Route path="/customers" element={<ProtectedRoute><CustomerHistory /></ProtectedRoute>} />
+        </Routes>
+      </main>
+    </div>
+  );
 }
 
-export default App
+export default App;
