@@ -5,6 +5,7 @@ import ReservationForm from './components/ReservationForm';
 import Dashboard from './components/Dashboard';
 import TableManagement from './components/TableManagement';
 import CustomerHistory from './components/CustomerHistory';
+import UserManagement from './components/UserManagement'; // Import UserManagement
 import Login from './components/Auth/Login';
 import Register from './components/Auth/Register';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -48,6 +49,9 @@ function App() {
             <li>
               <Link to="/customers" className="hover:underline">Historial de Clientes</Link>
             </li>
+            <li> {/* Add new navigation link */}
+              <Link to="/users" className="hover:underline">Gestión de Usuarios</Link>
+            </li>
             <li className="ml-auto">
               {isAuthenticated ? (
                 <button onClick={handleLogout} className="hover:underline bg-red-500 px-3 py-1 rounded">Logout</button>
@@ -76,6 +80,7 @@ function App() {
             <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
             <Route path="/tables" element={<ProtectedRoute><TableManagement /></ProtectedRoute>} />
             <Route path="/customers" element={<ProtectedRoute><CustomerHistory /></ProtectedRoute>} />
+            <Route path="/users" element={<ProtectedRoute><UserManagement /></ProtectedRoute>} /> {/* Add new route */}
           </Routes>
         </main>
       )}
