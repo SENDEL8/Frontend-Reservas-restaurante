@@ -14,7 +14,7 @@ const Login: React.FC = () => {
     e.preventDefault();
     setError('');
     try {
-      const response = await AuthService.login({ username, password });
+      const response = await AuthService.login({ usuario: username, contrasena: password });
       login(response.accessToken);
       navigate('/dashboard'); // Redirect to dashboard after successful login
     } catch (err) {
