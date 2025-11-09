@@ -2,13 +2,15 @@ import api from './api';
 import { type Mesa } from './mesa.service';
 import { type Cliente } from './cliente.service';
 
+export type ReservaEstado = 'pendiente' | 'confirmada' | 'cancelada' | 'completada' | 'en_curso';
+
 export interface Reserva {
   id: number;
   fecha: string;
   horaInicio: string;
   horaFin: string;
-  numeroPersonas: number;
-  estado: string; // e.g., 'confirmada', 'pendiente', 'cancelada'
+  personas: number;
+  estado: ReservaEstado; // e.g., 'confirmada', 'pendiente', 'cancelada'
   cliente: Cliente;
   mesa: Mesa;
 }
@@ -26,8 +28,8 @@ export interface UpdateReservaDto {
   fecha?: string;
   horaInicio?: string;
   horaFin?: string;
-  numeroPersonas?: number;
-  estado?: string;
+  personas?: number;
+  estado?: ReservaEstado;
   clienteId?: number;
   mesaId?: number;
 }
@@ -50,6 +52,11 @@ const ReservaService = {
 
   updateReserva: async (id: number, updateReservaDto: UpdateReservaDto): Promise<Reserva> => {
     const response = await api.put<Reserva>(`/reservas/${id}`, updateReservaDto);
+    return response.data;
+  },
+
+  confirmarReserva: async (id: number): Promise<Reserva> => {
+    const response = await api.patch<Reserva>(`/reservas/${id}/confirmar`);
     return response.data;
   },
 

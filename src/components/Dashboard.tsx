@@ -3,11 +3,29 @@ import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
-import ReservaService, { type Reserva } from '../services/reserva.service';
+import ReservaService, { type Reserva, type ReservaEstado } from '../services/reserva.service';
 import { type EventSourceInput } from '@fullcalendar/core';
 import { useSocket } from '../context/SocketContext';
 
 type View = 'calendar' | 'list';
+
+const getReservaStatusBadge = (estado: ReservaEstado) => {
+  const baseClasses = 'px-2 inline-flex text-xs leading-5 font-semibold rounded-full';
+  switch (estado) {
+    case 'pendiente':
+      return `${baseClasses} bg-yellow-100 text-yellow-800`;
+    case 'confirmada':
+      return `${baseClasses} bg-blue-100 text-blue-800`;
+    case 'en_curso':
+      return `${baseClasses} bg-green-100 text-green-800`;
+    case 'completada':
+      return `${baseClasses} bg-gray-100 text-gray-800`;
+    case 'cancelada':
+      return `${baseClasses} bg-red-100 text-red-800`;
+    default:
+      return `${baseClasses} bg-gray-200 text-gray-800`;
+  }
+};
 
 const Dashboard: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
@@ -61,10 +79,30 @@ const Dashboard: React.FC = () => {
   const filteredReservas = useMemo(() => {
     const lowercasedFilter = searchTerm.toLowerCase();
     return rawReservas.filter(reserva => 
-      reserva.cliente?.nombre.toLowerCase().includes(lowercasedFilter) ||
-      reserva.cliente?.apellido.toLowerCase().includes(lowercasedFilter)
+      (reserva.cliente?.nombre?.toLowerCase() ?? '').includes(lowercasedFilter) ||
+      (reserva.cliente?.apellido?.toLowerCase() ?? '').includes(lowercasedFilter)
     );
   }, [rawReservas, searchTerm]);
+
+  const handleConfirmReserva = async (id: number) => {
+    try {
+      await ReservaService.confirmarReserva(id);
+      // WebSocket will trigger fetchReservas
+    } catch (err: any) {
+      setError(err.response?.data?.message || 'Failed to confirm reservation.');
+      console.error('Error confirming reservation:', err);
+    }
+  };
+
+  const handleCancelReserva = async (id: number) => {
+    try {
+      await ReservaService.cancelarReserva(id);
+      // WebSocket will trigger fetchReservas
+    } catch (err: any) {
+      setError(err.response?.data?.message || 'Failed to cancel reservation.');
+      console.error('Error canceling reservation:', err);
+    }
+  };
 
   const renderListView = () => (
     <div>
@@ -81,23 +119,48 @@ const Dashboard: React.FC = () => {
         <table className="min-w-full bg-white">
           <thead className="bg-gray-50">
             <tr>
-              <th className="py-3 px-4 text-left">Fecha</th>
-              <th className="py-3 px-4 text-left">Hora</th>
-              <th className="py-3 px-4 text-left">Cliente</th>
-              <th className="py-3 px-4 text-left">Mesa</th>
-              <th className="py-3 px-4 text-left">Personas</th>
-              <th className="py-3 px-4 text-left">Estado</th>
+              <th className="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase">Fecha</th>
+              <th className="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase">Hora</th>
+              <th className="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase">Cliente</th>
+              <th className="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase">Mesa</th>
+              <th className="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase">Personas</th>
+              <th className="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase">Estado</th>
+              <th className="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase">Acciones</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-200">
             {filteredReservas.map(reserva => (
               <tr key={reserva.id} className="hover:bg-gray-50">
-                <td className="py-4 px-4">{new Date(reserva.fecha).toLocaleDateString()}</td>
-                <td className="py-4 px-4">{reserva.horaInicio} - {reserva.horaFin}</td>
-                <td className="py-4 px-4">{reserva.cliente?.nombre} {reserva.cliente?.apellido}</td>
-                <td className="py-4 px-4">{reserva.mesa?.numero}</td>
-                <td className="py-4 px-4">{reserva.personas}</td>
-                <td className="py-4 px-4">{reserva.estado}</td>
+                <td className="py-4 px-4 whitespace-nowrap">{new Date(reserva.fecha).toLocaleDateString()}</td>
+                <td className="py-4 px-4 whitespace-nowrap">{reserva.horaInicio} - {reserva.horaFin}</td>
+                <td className="py-4 px-4 whitespace-nowrap">{reserva.cliente?.nombre} {reserva.cliente?.apellido}</td>
+                <td className="py-4 px-4 whitespace-nowrap">{reserva.mesa?.numero}</td>
+                <td className="py-4 px-4 whitespace-nowrap">{reserva.personas}</td>
+                <td className="py-4 px-4 whitespace-nowrap">
+                  <span className={getReservaStatusBadge(reserva.estado)}>
+                    {reserva.estado.charAt(0).toUpperCase() + reserva.estado.slice(1)}
+                  </span>
+                </td>
+                <td className="py-4 px-4 whitespace-nowrap text-sm font-medium">
+                  {reserva.estado === 'pendiente' && (
+                    <>
+                      <button onClick={() => handleConfirmReserva(reserva.id)} className="text-green-600 hover:text-green-900 mr-3">
+                        Confirmar
+                      </button>
+                      <button onClick={() => handleCancelReserva(reserva.id)} className="text-red-600 hover:text-red-900">
+                        Cancelar
+                      </button>
+                    </>
+                  )}
+                  {(reserva.estado === 'confirmada' || reserva.estado === 'en_curso') && (
+                    <button onClick={() => handleCancelReserva(reserva.id)} className="text-red-600 hover:text-red-900">
+                      Cancelar
+                    </button>
+                  )}
+                  {(reserva.estado === 'completada' || reserva.estado === 'cancelada') && (
+                    <span className="text-gray-500">No hay acciones</span>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>
