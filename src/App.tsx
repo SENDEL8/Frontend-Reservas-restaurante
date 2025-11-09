@@ -97,7 +97,7 @@ function App() {
           <Route path="/" element={<ProtectedRoute requiredRoles={['admin', 'recepcionista']}><Home /></ProtectedRoute>} />
           <Route path="/reserve" element={<ProtectedRoute requiredRoles={['admin', 'recepcionista']}><ReservationForm /></ProtectedRoute>} />
           <Route path="/dashboard" element={<ProtectedRoute requiredRoles={['admin', 'recepcionista']}><Dashboard /></ProtectedRoute>} />
-          <Route path="/tables" element={<ProtectedRoute requiredRoles={['admin']}><TableManagement /></ProtectedRoute>} />
+          <Route path="/tables" element={<ProtectedRoute requiredRoles={['admin', 'recepcionista']}><TableManagement /></ProtectedRoute>} />
           <Route path="/customers" element={<ProtectedRoute requiredRoles={['admin', 'recepcionista']}><CustomerHistory /></ProtectedRoute>} />
           <Route path="/users" element={<ProtectedRoute requiredRoles={['admin']}><UserManagement /></ProtectedRoute>} />
         </Routes>

@@ -175,7 +175,7 @@ const TableManagement: React.FC = () => {
     <div className="p-4">
       <h1 className="text-2xl font-bold mb-4">Gestión de Mesas</h1>
 
-      {userRole === 'admin' && (
+      {(userRole === 'admin' || userRole === 'recepcionista') && (
         <button
           onClick={openCreateModal}
           className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded mb-4"
@@ -209,7 +209,7 @@ const TableManagement: React.FC = () => {
                 </td>
                 <td className="py-4 px-4 whitespace-nowrap font-medium">{getProximaLiberacion(mesa)}</td>
                 <td className="py-4 px-4 whitespace-nowrap text-sm font-medium">
-                  {userRole === 'admin' && (
+                  {(userRole === 'admin' || userRole === 'recepcionista') && (
                     <>
                       <button
                         onClick={() => handleToggleEstado(mesa)}
@@ -218,18 +218,22 @@ const TableManagement: React.FC = () => {
                       >
                         Cambiar Estado
                       </button>
-                      <button
-                        onClick={() => openEditModal(mesa)}
-                        className="text-yellow-600 hover:text-yellow-900 mr-4"
-                      >
-                        Editar
-                      </button>
-                      <button
-                        onClick={() => handleDeleteMesa(mesa.id)}
-                        className="text-red-600 hover:text-red-900"
-                      >
-                        Eliminar
-                      </button>
+                      {userRole === 'admin' && ( // Only show edit for admin
+                        <button
+                          onClick={() => openEditModal(mesa)}
+                          className="text-yellow-600 hover:text-yellow-900 mr-4"
+                        >
+                          Editar
+                        </button>
+                      )}
+                      {userRole === 'admin' && ( // Only show delete for admin
+                        <button
+                          onClick={() => handleDeleteMesa(mesa.id)}
+                          className="text-red-600 hover:text-red-900"
+                        >
+                          Eliminar
+                        </button>
+                      )}
                     </>
                   )}
                 </td>
