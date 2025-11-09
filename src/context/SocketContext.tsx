@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useMemo } from 'react';
+import React, { createContext, useContext, useEffect, useRef } from 'react';
 import { io, Socket } from 'socket.io-client';
 
 // Define the shape of the context
@@ -20,11 +20,19 @@ interface SocketProviderProps {
 }
 
 export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
-  const socket = useMemo(() => io('http://localhost:3000', {
-    transports: ['websocket'], // Force websocket connection
-  }), []);
+  const socketRef = useRef<Socket | null>(null);
+
+  if (!socketRef.current) {
+    console.log('Creating new socket instance via useRef');
+    socketRef.current = io('http://localhost:3000', {
+      transports: ['websocket'], // Force websocket connection
+    });
+  }
 
   useEffect(() => {
+    console.log('SocketProvider useEffect running');
+    const socket = socketRef.current!; // Assert non-null as it's initialized above
+
     // Connection listeners
     socket.on('connect', () => {
       console.log('Socket.IO connected:', socket.id);
@@ -37,12 +45,15 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
     // Cleanup on component unmount
     return () => {
       console.log('Disconnecting Socket.IO');
-      socket.disconnect();
+      // Only disconnect if the socket is actually connected
+      if (socket.connected) {
+        socket.disconnect();
+      }
     };
-  }, [socket]);
+  }, []); // Empty dependency array for useEffect as well
 
   return (
-    <SocketContext.Provider value={{ socket }}>
+    <SocketContext.Provider value={{ socket: socketRef.current }}>
       {children}
     </SocketContext.Provider>
   );
