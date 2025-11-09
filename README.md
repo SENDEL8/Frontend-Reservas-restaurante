@@ -1,73 +1,57 @@
-# React + TypeScript + Vite
+# Frontend Examen
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Esta es la aplicación frontend para el proyecto Examen, construida con React, TypeScript y Vite. Proporciona una interfaz de usuario para interactuar con el backend, permitiendo la gestión de clientes, mesas, reservas y usuarios.
 
-Currently, two official plugins are available:
+## Características
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+*   **Autenticación de Usuario:** Interfaz de inicio de sesión y registro.
+*   **Gestión de Clientes:** Visualización, creación, edición y eliminación de clientes, con historial de reservas.
+*   **Gestión de Mesas:** Visualización y gestión del estado de las mesas, con acciones de creación, edición y cambio de estado.
+*   **Gestión de Reservas:** Formulario para crear nuevas reservas y visualización de calendario.
+*   **Gestión de Usuarios:** (Para administradores) Visualización y gestión de usuarios y sus roles.
+*   **Actualizaciones en Tiempo Real:** Interfaz de usuario que reacciona a los cambios del backend a través de WebSockets.
 
-## React Compiler
+## Tecnologías Utilizadas
 
-The React Compiler is currently not compatible with SWC. See [this issue](https://github.com/vitejs/vite-plugin-react/issues/428) for tracking the progress.
+*   **Framework:** React
+*   **Lenguaje:** TypeScript
+*   **Empaquetador/Servidor de Desarrollo:** Vite
+*   **Estilos:** Tailwind CSS
+*   **Enrutamiento:** React Router DOM
+*   **Gestión de Estado:** Context API
+*   **Comunicación con Backend:** Axios, Socket.IO Client
+*   **Calendario:** FullCalendar
 
-## Expanding the ESLint configuration
+## Configuración del Proyecto
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+1.  **Clonar el repositorio:**
+    ```bash
+    git clone <url-del-repositorio>
+    cd app-examen
+    ```
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+2.  **Instalar dependencias:**
+    ```bash
+    npm install
+    ```
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+3.  **Dependencia del Backend:**
+    Asegúrese de que la aplicación de backend (`backend-examen`) esté en ejecución, ya que esta aplicación frontend se comunica con ella para obtener datos y funcionalidades.
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+## Ejecución del Proyecto
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+*   **Modo Desarrollo:**
+    ```bash
+    npm run dev
+    ```
+    Esto iniciará el servidor de desarrollo de Vite y abrirá la aplicación en su navegador (generalmente en `http://localhost:5173`).
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+*   **Construir para Producción:**
+    ```bash
+    npm run build
+    ```
+    Esto compilará la aplicación para producción en la carpeta `dist/`.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+## Licencia
+
+Este proyecto está bajo la Licencia MIT.
