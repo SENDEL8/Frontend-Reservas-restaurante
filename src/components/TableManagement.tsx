@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import MesaService, { Mesa, CreateMesaDto, UpdateMesaDto, MesaEstado } from '../services/mesa.service';
 import { useSocket } from '../context/SocketContext';
+import { useAuth } from '../context/AuthContext'; // Import useAuth
 
 const getStatusBadge = (estado: MesaEstado) => {
   const baseClasses = 'px-3 py-1 text-xs font-medium text-white rounded-full';
@@ -26,8 +27,11 @@ const getProximaLiberacion = (mesa: Mesa): string => {
   const ahora = new Date();
   const hoyStr = ahora.toISOString().split('T')[0];
 
-  const reservasDeHoy = mesa.reservas.filter(r => r.fecha === hoyStr && (r.estado === 'confirmada' || r.estado === 'pendiente'));
+  const reservasDeHoy = mesa.reservas.filter(r => 
+    r.fecha === hoyStr && (r.estado === 'confirmada' || r.estado === 'pendiente' || r.estado === 'en_curso')
+  );
 
+  // 1. Check for currently active reservation
   for (const reserva of reservasDeHoy) {
     const inicio = new Date(`${reserva.fecha}T${reserva.horaInicio}`);
     const fin = new Date(`${reserva.fecha}T${reserva.horaFin}`);
@@ -36,7 +40,21 @@ const getProximaLiberacion = (mesa: Mesa): string => {
     }
   }
 
-  return 'Pronto'; // Reserved for later today, but not busy now
+  // 2. If no active reservation, find the next upcoming reservation
+  const upcomingReservas = reservasDeHoy
+    .filter(r => new Date(`${r.fecha}T${r.horaInicio}`) > ahora)
+    .sort((a, b) => {
+      const timeA = new Date(`${a.fecha}T${a.horaInicio}`).getTime();
+      const timeB = new Date(`${b.fecha}T${b.horaInicio}`).getTime();
+      return timeA - timeB;
+    });
+
+  if (upcomingReservas.length > 0) {
+    return upcomingReservas[0].horaInicio; // Show start time of the next reservation
+  }
+
+  // 3. If no active or upcoming reservations for today
+  return '-';
 };
 
 const TableManagement: React.FC = () => {
@@ -51,6 +69,8 @@ const TableManagement: React.FC = () => {
     ubicacion: '',
   });
   const { socket } = useSocket();
+  const { user } = useAuth(); // Get user from auth context
+  const userRole = user?.rol?.rol; // Get user's role
 
   const fetchMesas = async () => {
     try {
@@ -155,12 +175,14 @@ const TableManagement: React.FC = () => {
     <div className="p-4">
       <h1 className="text-2xl font-bold mb-4">Gestión de Mesas</h1>
 
-      <button
-        onClick={openCreateModal}
-        className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded mb-4"
-      >
-        Crear Nueva Mesa
-      </button>
+      {userRole === 'admin' && (
+        <button
+          onClick={openCreateModal}
+          className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded mb-4"
+        >
+          Crear Nueva Mesa
+        </button>
+      )}
 
       <div className="overflow-x-auto bg-white rounded-lg shadow">
         <table className="min-w-full">
@@ -187,25 +209,29 @@ const TableManagement: React.FC = () => {
                 </td>
                 <td className="py-4 px-4 whitespace-nowrap font-medium">{getProximaLiberacion(mesa)}</td>
                 <td className="py-4 px-4 whitespace-nowrap text-sm font-medium">
-                  <button
-                    onClick={() => handleToggleEstado(mesa)}
-                    className="text-indigo-600 hover:text-indigo-900 mr-4"
-                    title="Toggle Status"
-                  >
-                    Cambiar Estado
-                  </button>
-                  <button
-                    onClick={() => openEditModal(mesa)}
-                    className="text-yellow-600 hover:text-yellow-900 mr-4"
-                  >
-                    Editar
-                  </button>
-                  <button
-                    onClick={() => handleDeleteMesa(mesa.id)}
-                    className="text-red-600 hover:text-red-900"
-                  >
-                    Eliminar
-                  </button>
+                  {userRole === 'admin' && (
+                    <>
+                      <button
+                        onClick={() => handleToggleEstado(mesa)}
+                        className="text-indigo-600 hover:text-indigo-900 mr-4"
+                        title="Toggle Status"
+                      >
+                        Cambiar Estado
+                      </button>
+                      <button
+                        onClick={() => openEditModal(mesa)}
+                        className="text-yellow-600 hover:text-yellow-900 mr-4"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        onClick={() => handleDeleteMesa(mesa.id)}
+                        className="text-red-600 hover:text-red-900"
+                      >
+                        Eliminar
+                      </button>
+                    </>
+                  )}
                 </td>
               </tr>
             ))}

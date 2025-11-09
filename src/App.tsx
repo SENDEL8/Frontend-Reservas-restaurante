@@ -12,14 +12,20 @@ import ProtectedRoute from './components/ProtectedRoute';
 import { useAuth } from './context/AuthContext';
 import './App.css';
 
-// Define a type for the navigation links
-const navLinks = [
-  { to: '/', text: 'Home' },
-  { to: '/reserve', text: 'Reservar' },
-  { to: '/dashboard', text: 'Dashboard' },
-  { to: '/tables', text: 'Gestión de Mesas' },
-  { to: '/customers', text: 'Historial de Clientes' },
-  { to: '/users', text: 'Gestión de Usuarios' },
+// Define a type for the navigation links with roles
+interface NavLink {
+  to: string;
+  text: string;
+  roles: string[]; // Array of allowed roles
+}
+
+const allNavLinks: NavLink[] = [
+  { to: '/', text: 'Home', roles: ['admin', 'recepcionista'] },
+  { to: '/reserve', text: 'Reservar', roles: ['admin', 'recepcionista'] },
+  { to: '/dashboard', text: 'Dashboard', roles: ['admin', 'recepcionista'] },
+  { to: '/tables', text: 'Gestión de Mesas', roles: ['admin', 'recepcionista'] }, // Added 'recepcionista'
+  { to: '/customers', text: 'Historial de Clientes', roles: ['admin', 'recepcionista'] },
+  { to: '/users', text: 'Gestión de Usuarios', roles: ['admin'] },
 ];
 
 function App() {
@@ -47,16 +53,19 @@ function App() {
     );
   }
 
+  const userRole = user?.rol?.rol;
+  const visibleNavLinks = allNavLinks.filter(link => link.roles.includes(userRole || ''));
+
   return (
     <div className="flex h-screen bg-gray-100">
       {/* Sidebar */}
       <aside className="w-64 bg-blue-800 text-white flex flex-col">
         <div className="p-4 border-b border-blue-700">
           <h1 className="text-2xl font-bold">Restaurante</h1>
-          {user && <span className="text-sm text-blue-300">Bienvenido, {user.nombre}</span>}
+          {user && <span className="text-sm text-blue-300">Bienvenido, {user.nombre} ({user.rol.rol})</span>}
         </div>
         <nav className="flex-1 px-2 py-4 space-y-2">
-          {navLinks.map((link) => (
+          {visibleNavLinks.map((link) => (
             <Link
               key={link.to}
               to={link.to}
@@ -85,12 +94,12 @@ function App() {
       {/* Main Content */}
       <main className="flex-1 p-6 overflow-auto">
         <Routes>
-          <Route path="/" element={<ProtectedRoute><Home /></ProtectedRoute>} />
-          <Route path="/reserve" element={<ProtectedRoute><ReservationForm /></ProtectedRoute>} />
-          <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-          <Route path="/tables" element={<ProtectedRoute><TableManagement /></ProtectedRoute>} />
-          <Route path="/customers" element={<ProtectedRoute><CustomerHistory /></ProtectedRoute>} />
-          <Route path="/users" element={<ProtectedRoute><UserManagement /></ProtectedRoute>} />
+          <Route path="/" element={<ProtectedRoute requiredRoles={['admin', 'recepcionista']}><Home /></ProtectedRoute>} />
+          <Route path="/reserve" element={<ProtectedRoute requiredRoles={['admin', 'recepcionista']}><ReservationForm /></ProtectedRoute>} />
+          <Route path="/dashboard" element={<ProtectedRoute requiredRoles={['admin', 'recepcionista']}><Dashboard /></ProtectedRoute>} />
+          <Route path="/tables" element={<ProtectedRoute requiredRoles={['admin']}><TableManagement /></ProtectedRoute>} />
+          <Route path="/customers" element={<ProtectedRoute requiredRoles={['admin', 'recepcionista']}><CustomerHistory /></ProtectedRoute>} />
+          <Route path="/users" element={<ProtectedRoute requiredRoles={['admin']}><UserManagement /></ProtectedRoute>} />
         </Routes>
       </main>
     </div>

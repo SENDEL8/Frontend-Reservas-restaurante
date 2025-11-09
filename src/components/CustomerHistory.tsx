@@ -4,6 +4,7 @@ import { type Reserva } from '../services/reserva.service';
 import ClienteModal from './ClienteModal';
 import HistoryModal from './HistoryModal';
 import { useSocket } from '../context/SocketContext';
+import { useAuth } from '../context/AuthContext'; // Import useAuth
 
 const CustomerHistory: React.FC = () => {
   const [clientes, setClientes] = useState<Cliente[]>([]);
@@ -23,6 +24,8 @@ const CustomerHistory: React.FC = () => {
   const [historyError, setHistoryError] = useState<string | null>(null);
   
   const { socket } = useSocket();
+  const { user } = useAuth(); // Get user from auth context
+  const userRole = user?.rol?.rol; // Get user's role
 
   const fetchClientes = async () => {
     try {
@@ -113,9 +116,11 @@ const CustomerHistory: React.FC = () => {
     <div className="p-4">
       <div className="flex justify-between items-center mb-4">
         <h1 className="text-2xl font-bold">Historial de Clientes</h1>
-        <button onClick={handleOpenAddModal} className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
-          Agregar Cliente
-        </button>
+        {(userRole === 'admin' || userRole === 'recepcionista') && (
+          <button onClick={handleOpenAddModal} className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
+            Agregar Cliente
+          </button>
+        )}
       </div>
 
       <div className="mb-4">
@@ -131,30 +136,20 @@ const CustomerHistory: React.FC = () => {
       <div className="overflow-x-auto bg-white rounded-lg shadow">
         <table className="min-w-full">
           <thead className="bg-gray-50">
-            <tr>
-              <th className="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase">Nombre</th>
-              <th className="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase">Apellido</th>
-              <th className="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase">Email</th>
-              <th className="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase">Teléfono</th>
-              <th className="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase">Acciones</th>
-            </tr>
+            <tr><th className="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase">Nombre</th><th className="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase">Apellido</th><th className="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase">Email</th><th className="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase">Teléfono</th><th className="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase">Reservas</th><th className="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase">Acciones</th></tr>
           </thead>
           <tbody className="divide-y divide-gray-200">
             {filteredClientes.map((cliente) => (
-              <tr key={cliente.id} className="hover:bg-gray-50">
-                <td className="py-4 px-4 whitespace-nowrap">{cliente.nombre}</td>
-                <td className="py-4 px-4 whitespace-nowrap">{cliente.apellido}</td>
-                <td className="py-4 px-4 whitespace-nowrap">{cliente.email}</td>
-                <td className="py-4 px-4 whitespace-nowrap">{cliente.telefono}</td>
-                <td className="py-4 px-4 whitespace-nowrap text-sm font-medium">
+              <tr key={cliente.id} className="hover:bg-gray-50"><td className="py-4 px-4 whitespace-nowrap">{cliente.nombre}</td><td className="py-4 px-4 whitespace-nowrap">{cliente.apellido}</td><td className="py-4 px-4 whitespace-nowrap">{cliente.email}</td><td className="py-4 px-4 whitespace-nowrap">{cliente.telefono}</td><td className="py-4 px-4 whitespace-nowrap">{cliente.reservationCount ?? 0}</td><td className="py-4 px-4 whitespace-nowrap text-sm font-medium">
                   <button onClick={() => handleOpenHistoryModal(cliente)} className="text-blue-600 hover:text-blue-900 mr-4">
                     Ver Historial
                   </button>
-                  <button onClick={() => handleOpenEditModal(cliente)} className="text-yellow-600 hover:text-yellow-900">
-                    Editar
-                  </button>
-                </td>
-              </tr>
+                  {userRole === 'admin' && (
+                    <button onClick={() => handleOpenEditModal(cliente)} className="text-yellow-600 hover:text-yellow-900">
+                      Editar
+                    </button>
+                  )}
+                </td></tr>
             ))}
           </tbody>
         </table>

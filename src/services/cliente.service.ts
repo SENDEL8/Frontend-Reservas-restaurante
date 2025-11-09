@@ -7,6 +7,7 @@ export interface Cliente {
   apellido: string;
   telefono: string;
   email: string;
+  reservationCount?: number; // Added reservationCount
 }
 
 export interface CreateClienteDto {
