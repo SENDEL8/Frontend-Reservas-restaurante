@@ -5,17 +5,27 @@ import ReservationForm from './components/ReservationForm';
 import Dashboard from './components/Dashboard';
 import TableManagement from './components/TableManagement';
 import CustomerHistory from './components/CustomerHistory';
-import UserManagement from './components/UserManagement'; // Import UserManagement
+import UserManagement from './components/UserManagement';
 import Login from './components/Auth/Login';
 import Register from './components/Auth/Register';
 import ProtectedRoute from './components/ProtectedRoute';
 import { useAuth } from './context/AuthContext';
 import './App.css';
 
+// Define a type for the navigation links
+const navLinks = [
+  { to: '/', text: 'Home' },
+  { to: '/reserve', text: 'Reservar' },
+  { to: '/dashboard', text: 'Dashboard' },
+  { to: '/tables', text: 'Gestión de Mesas' },
+  { to: '/customers', text: 'Historial de Clientes' },
+  { to: '/users', text: 'Gestión de Usuarios' },
+];
+
 function App() {
-  const { isAuthenticated, logout, loading } = useAuth();
+  const { isAuthenticated, logout, loading, user } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation(); // Get current location
+  const location = useLocation();
 
   const handleLogout = () => {
     logout();
@@ -26,64 +36,63 @@ function App() {
     return <div className="flex items-center justify-center min-h-screen text-xl">Loading application...</div>;
   }
 
-  // Check if the current path is login or register
   const isAuthPage = location.pathname === '/login' || location.pathname === '/register';
 
-  return (
-    <div className="min-h-screen bg-gray-100">
-      {!isAuthPage && ( // Conditionally render navigation
-        <nav className="bg-blue-600 p-4 text-white">
-          <ul className="flex space-x-4 items-center">
-            <li>
-              <Link to="/" className="hover:underline">Home</Link>
-            </li>
-            <li>
-              <Link to="/reserve" className="hover:underline">Reservar</Link>
-            </li>
-            <li>
-              <Link to="/dashboard" className="hover:underline">Dashboard</Link>
-            </li>
-            <li>
-              <Link to="/tables" className="hover:underline">Gestión de Mesas</Link>
-            </li>
-            <li>
-              <Link to="/customers" className="hover:underline">Historial de Clientes</Link>
-            </li>
-            <li> {/* Add new navigation link */}
-              <Link to="/users" className="hover:underline">Gestión de Usuarios</Link>
-            </li>
-            <li className="ml-auto">
-              {isAuthenticated ? (
-                <button onClick={handleLogout} className="hover:underline bg-red-500 px-3 py-1 rounded">Logout</button>
-              ) : (
-                <div className="flex space-x-4">
-                  <Link to="/login" className="hover:underline">Login</Link>
-                  <Link to="/register" className="hover:underline">Register</Link>
-                </div>
-              )}
-            </li>
-          </ul>
-        </nav>
-      )}
+  if (isAuthPage) {
+    return (
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+      </Routes>
+    );
+  }
 
-      {/* Render main content or just the auth routes */}
-      {isAuthPage ? (
+  return (
+    <div className="flex h-screen bg-gray-100">
+      {/* Sidebar */}
+      <aside className="w-64 bg-blue-800 text-white flex flex-col">
+        <div className="p-4 border-b border-blue-700">
+          <h1 className="text-2xl font-bold">Restaurante</h1>
+          {user && <span className="text-sm text-blue-300">Bienvenido, {user.nombre}</span>}
+        </div>
+        <nav className="flex-1 px-2 py-4 space-y-2">
+          {navLinks.map((link) => (
+            <Link
+              key={link.to}
+              to={link.to}
+              className={`flex items-center px-4 py-2.5 rounded-lg transition-colors duration-200 ${
+                location.pathname === link.to
+                  ? 'bg-blue-900 text-white'
+                  : 'hover:bg-blue-700 hover:text-white'
+              }`}
+            >
+              {link.text}
+            </Link>
+          ))}
+        </nav>
+        <div className="p-4 border-t border-blue-700">
+          {isAuthenticated && (
+            <button
+              onClick={handleLogout}
+              className="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded"
+            >
+              Logout
+            </button>
+          )}
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <main className="flex-1 p-6 overflow-auto">
         <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
+          <Route path="/" element={<ProtectedRoute><Home /></ProtectedRoute>} />
+          <Route path="/reserve" element={<ProtectedRoute><ReservationForm /></ProtectedRoute>} />
+          <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+          <Route path="/tables" element={<ProtectedRoute><TableManagement /></ProtectedRoute>} />
+          <Route path="/customers" element={<ProtectedRoute><CustomerHistory /></ProtectedRoute>} />
+          <Route path="/users" element={<ProtectedRoute><UserManagement /></ProtectedRoute>} />
         </Routes>
-      ) : (
-        <main className="container mx-auto mt-4">
-          <Routes>
-            <Route path="/" element={<ProtectedRoute><Home /></ProtectedRoute>} />
-            <Route path="/reserve" element={<ProtectedRoute><ReservationForm /></ProtectedRoute>} />
-            <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-            <Route path="/tables" element={<ProtectedRoute><TableManagement /></ProtectedRoute>} />
-            <Route path="/customers" element={<ProtectedRoute><CustomerHistory /></ProtectedRoute>} />
-            <Route path="/users" element={<ProtectedRoute><UserManagement /></ProtectedRoute>} /> {/* Add new route */}
-          </Routes>
-        </main>
-      )}
+      </main>
     </div>
   );
 }

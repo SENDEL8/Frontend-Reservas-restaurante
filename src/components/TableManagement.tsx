@@ -1,5 +1,43 @@
 import React, { useState, useEffect } from 'react';
-import MesaService, { Mesa, CreateMesaDto, UpdateMesaDto } from '../services/mesa.service';
+import MesaService, { Mesa, CreateMesaDto, UpdateMesaDto, MesaEstado } from '../services/mesa.service';
+import { useSocket } from '../context/SocketContext';
+
+const getStatusBadge = (estado: MesaEstado) => {
+  const baseClasses = 'px-3 py-1 text-xs font-medium text-white rounded-full';
+  switch (estado) {
+    case 'disponible':
+      return `${baseClasses} bg-green-500`;
+    case 'ocupada':
+      return `${baseClasses} bg-red-500`;
+    case 'reservada':
+      return `${baseClasses} bg-yellow-500 text-gray-800`;
+    case 'mantenimiento':
+      return `${baseClasses} bg-gray-500`;
+    default:
+      return `${baseClasses} bg-gray-300`;
+  }
+};
+
+const getProximaLiberacion = (mesa: Mesa): string => {
+  if (mesa.estado === 'disponible' || mesa.estado === 'mantenimiento' || !mesa.reservas || mesa.reservas.length === 0) {
+    return '-';
+  }
+
+  const ahora = new Date();
+  const hoyStr = ahora.toISOString().split('T')[0];
+
+  const reservasDeHoy = mesa.reservas.filter(r => r.fecha === hoyStr && (r.estado === 'confirmada' || r.estado === 'pendiente'));
+
+  for (const reserva of reservasDeHoy) {
+    const inicio = new Date(`${reserva.fecha}T${reserva.horaInicio}`);
+    const fin = new Date(`${reserva.fecha}T${reserva.horaFin}`);
+    if (ahora >= inicio && ahora < fin) {
+      return reserva.horaFin; // Currently busy, free at...
+    }
+  }
+
+  return 'Pronto'; // Reserved for later today, but not busy now
+};
 
 const TableManagement: React.FC = () => {
   const [mesas, setMesas] = useState<Mesa[]>([]);
@@ -12,14 +50,11 @@ const TableManagement: React.FC = () => {
     capacidad: 0,
     ubicacion: '',
   });
-
-  useEffect(() => {
-    fetchMesas();
-  }, []);
+  const { socket } = useSocket();
 
   const fetchMesas = async () => {
     try {
-      setLoading(true);
+      // setLoading(true); // Only set loading on initial fetch
       const data = await MesaService.getAllMesas();
       setMesas(data);
     } catch (err) {
@@ -29,6 +64,18 @@ const TableManagement: React.FC = () => {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    fetchMesas();
+
+    if (socket) {
+      socket.on('mesas_updated', fetchMesas);
+
+      return () => {
+        socket.off('mesas_updated', fetchMesas);
+      };
+    }
+  }, [socket]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -54,7 +101,7 @@ const TableManagement: React.FC = () => {
       setShowModal(false);
       setFormData({ numero: 0, capacidad: 0, ubicacion: '' });
       setCurrentMesa(null);
-      fetchMesas();
+      // No need to call fetchMesas() here, WebSocket will trigger it
     } catch (err) {
       setError('Failed to save mesa.');
       console.error('Error saving mesa:', err);
@@ -62,12 +109,25 @@ const TableManagement: React.FC = () => {
   };
 
   const handleDeleteMesa = async (id: number) => {
+    if (window.confirm('Are you sure you want to delete this table?')) {
+      try {
+        await MesaService.deleteMesa(id);
+        // No need to call fetchMesas() here, WebSocket will trigger it
+      } catch (err) {
+        setError('Failed to delete mesa.');
+        console.error('Error deleting mesa:', err);
+      }
+    }
+  };
+
+  const handleToggleEstado = async (mesa: Mesa) => {
+    const newEstado = mesa.estado === 'disponible' ? 'ocupada' : 'disponible';
     try {
-      await MesaService.deleteMesa(id);
-      fetchMesas();
+      await MesaService.updateMesaEstado(mesa.id, newEstado);
+      // No need to call fetchMesas() here, WebSocket will trigger it
     } catch (err) {
-      setError('Failed to delete mesa.');
-      console.error('Error deleting mesa:', err);
+      setError('Failed to update table status.');
+      console.error('Error updating status:', err);
     }
   };
 
@@ -102,34 +162,47 @@ const TableManagement: React.FC = () => {
         Crear Nueva Mesa
       </button>
 
-      <div className="overflow-x-auto">
-        <table className="min-w-full bg-white border border-gray-200">
-          <thead>
+      <div className="overflow-x-auto bg-white rounded-lg shadow">
+        <table className="min-w-full">
+          <thead className="bg-gray-50">
             <tr>
-              <th className="py-2 px-4 border-b">Número</th>
-              <th className="py-2 px-4 border-b">Capacidad</th>
-              <th className="py-2 px-4 border-b">Ubicación</th>
-              <th className="py-2 px-4 border-b">Disponible</th>
-              <th className="py-2 px-4 border-b">Acciones</th>
+              <th className="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Número</th>
+              <th className="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Capacidad</th>
+              <th className="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ubicación</th>
+              <th className="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estado</th>
+              <th className="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Próxima Liberación</th>
+              <th className="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Acciones</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="divide-y divide-gray-200">
             {mesas.map((mesa) => (
-              <tr key={mesa.id}>
-                <td className="py-2 px-4 border-b text-center">{mesa.numero}</td>
-                <td className="py-2 px-4 border-b text-center">{mesa.capacidad}</td>
-                <td className="py-2 px-4 border-b text-center">{mesa.ubicacion}</td>
-                <td className="py-2 px-4 border-b text-center">{mesa.disponible ? 'Sí' : 'No'}</td>
-                <td className="py-2 px-4 border-b text-center">
+              <tr key={mesa.id} className="hover:bg-gray-50">
+                <td className="py-4 px-4 whitespace-nowrap">{mesa.numero}</td>
+                <td className="py-4 px-4 whitespace-nowrap">{mesa.capacidad}</td>
+                <td className="py-4 px-4 whitespace-nowrap">{mesa.ubicacion}</td>
+                <td className="py-4 px-4 whitespace-nowrap">
+                  <span className={getStatusBadge(mesa.estado)}>
+                    {mesa.estado.charAt(0).toUpperCase() + mesa.estado.slice(1)}
+                  </span>
+                </td>
+                <td className="py-4 px-4 whitespace-nowrap font-medium">{getProximaLiberacion(mesa)}</td>
+                <td className="py-4 px-4 whitespace-nowrap text-sm font-medium">
+                  <button
+                    onClick={() => handleToggleEstado(mesa)}
+                    className="text-indigo-600 hover:text-indigo-900 mr-4"
+                    title="Toggle Status"
+                  >
+                    Cambiar Estado
+                  </button>
                   <button
                     onClick={() => openEditModal(mesa)}
-                    className="bg-yellow-500 hover:bg-yellow-700 text-white font-bold py-1 px-2 rounded mr-2"
+                    className="text-yellow-600 hover:text-yellow-900 mr-4"
                   >
                     Editar
                   </button>
                   <button
                     onClick={() => handleDeleteMesa(mesa.id)}
-                    className="bg-red-500 hover:bg-red-700 text-white font-bold py-1 px-2 rounded"
+                    className="text-red-600 hover:text-red-900"
                   >
                     Eliminar
                   </button>
@@ -141,8 +214,8 @@ const TableManagement: React.FC = () => {
       </div>
 
       {showModal && (
-        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center">
-          <div className="bg-white p-6 rounded-lg shadow-lg w-1/3">
+        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white p-6 rounded-lg shadow-lg w-full max-w-md">
             <h2 className="text-xl font-bold mb-4">{currentMesa ? 'Editar Mesa' : 'Crear Nueva Mesa'}</h2>
             <form onSubmit={handleCreateOrUpdateMesa}>
               <div className="mb-4">

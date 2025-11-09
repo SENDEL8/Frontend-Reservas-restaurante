@@ -1,11 +1,12 @@
 import api from './api';
-import { type Mesa } from './mesa.service'; // Assuming Mesa interface is defined here or will be
-import { type Cliente } from './cliente.service'; // Assuming Cliente interface is defined here or will be
+import { type Mesa } from './mesa.service';
+import { type Cliente } from './cliente.service';
 
 export interface Reserva {
   id: number;
   fecha: string;
-  hora: string;
+  horaInicio: string;
+  horaFin: string;
   numeroPersonas: number;
   estado: string; // e.g., 'confirmada', 'pendiente', 'cancelada'
   cliente: Cliente;
@@ -14,15 +15,17 @@ export interface Reserva {
 
 export interface CreateReservaDto {
   fecha: string;
-  hora: string;
-  numeroPersonas: number;
+  horaInicio: string;
+  horaFin: string;
+  personas: number;
   clienteId: number;
   mesaId: number;
 }
 
 export interface UpdateReservaDto {
   fecha?: string;
-  hora?: string;
+  horaInicio?: string;
+  horaFin?: string;
   numeroPersonas?: number;
   estado?: string;
   clienteId?: number;
@@ -59,9 +62,9 @@ const ReservaService = {
     await api.delete(`/reservas/${id}`);
   },
 
-  findDisponibilidad: async (fecha: string, hora: string, personas: number): Promise<Mesa[]> => {
+  findDisponibilidad: async (fecha: string, hora: string, numeroPersonas: number): Promise<Mesa[]> => {
     const response = await api.get<Mesa[]>(`/reservas/disponibilidad`, {
-      params: { fecha, hora, personas },
+      params: { fecha, hora, personas: numeroPersonas },
     });
     return response.data;
   },

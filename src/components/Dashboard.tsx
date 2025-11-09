@@ -1,49 +1,60 @@
 import React, { useState, useEffect } from 'react';
-import ReservaService, { type Reserva } from '../services/reserva.service';
-import MesaService, { type Mesa } from '../services/mesa.service';
-import ClienteService, { type Cliente } from '../services/cliente.service';
+import FullCalendar from '@fullcalendar/react';
+import dayGridPlugin from '@fullcalendar/daygrid';
+import timeGridPlugin from '@fullcalendar/timegrid';
+import interactionPlugin from '@fullcalendar/interaction';
+import ReservaService from '../services/reserva.service';
+import { type EventSourceInput } from '@fullcalendar/core';
+import { useSocket } from '../context/SocketContext';
 
 const Dashboard: React.FC = () => {
-  const [reservasDelDia, setReservasDelDia] = useState<Reserva[]>([]);
-  const [mesasStatus, setMesasStatus] = useState<Mesa[]>([]);
-  const [clientes, setClientes] = useState<Cliente[]>([]); // For frequent clients, for now all clients
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [events, setEvents] = useState<EventSourceInput>([]);
+  const { socket } = useSocket();
 
-  useEffect(() => {
-    fetchDashboardData();
-  }, []);
-
-  const fetchDashboardData = async () => {
+  const fetchReservas = async () => {
     try {
-      setLoading(true);
-      setError(null);
-
-      const [reservas, mesas, allClients] = await Promise.all([
-        ReservaService.getReservasDelDia(),
-        MesaService.getMesasStatus(),
-        ClienteService.getAllClientes(),
-      ]);
-
-      setReservasDelDia(reservas);
-      setMesasStatus(mesas);
-      setClientes(allClients); // For now, just show all clients
-
+      // Keep loading true only on initial fetch
+      // setLoading(true); 
+      const reservas = await ReservaService.getAllReservas();
+      
+      const formattedEvents = reservas.map(reserva => ({
+        id: reserva.id.toString(),
+        title: `Mesa ${reserva.mesa?.numero || 'N/A'}: ${reserva.cliente?.nombre || 'Cliente'}`,
+        start: `${reserva.fecha}T${reserva.horaInicio}`,
+        end: `${reserva.fecha}T${reserva.horaFin}`,
+        extendedProps: {
+          cliente: `${reserva.cliente?.nombre || ''} ${reserva.cliente?.apellido || ''}`,
+          personas: reserva.personas,
+          mesa: reserva.mesa?.numero || 'N/A',
+          estado: reserva.estado,
+        }
+      }));
+      
+      setEvents(formattedEvents);
     } catch (err) {
-      setError('Failed to fetch dashboard data.');
-      console.error('Error fetching dashboard data:', err);
+      setError('Failed to fetch reservations.');
+      console.error('Error fetching reservations:', err);
     } finally {
       setLoading(false);
     }
   };
 
-  const totalReservasHoy = reservasDelDia.length;
-  const mesasOcupadas = mesasStatus.filter(mesa => !mesa.disponible).length;
-  const mesasDisponibles = mesasStatus.filter(mesa => mesa.disponible).length;
-  const totalMesas = mesasStatus.length;
+  useEffect(() => {
+    fetchReservas();
+
+    if (socket) {
+      socket.on('reservas_updated', fetchReservas);
+
+      return () => {
+        socket.off('reservas_updated', fetchReservas);
+      };
+    }
+  }, [socket]);
 
   if (loading) {
-    return <div className="p-4 text-center">Cargando Dashboard...</div>;
+    return <div className="p-4 text-center">Cargando Calendario de Reservas...</div>;
   }
 
   if (error) {
@@ -51,61 +62,52 @@ const Dashboard: React.FC = () => {
   }
 
   return (
-    <div className="p-4">
-      <h1 className="text-3xl font-bold mb-6 text-gray-800">Dashboard del Restaurante</h1>
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-        <div className="bg-white shadow-md rounded-lg p-6 text-center">
-          <h2 className="text-xl font-semibold text-gray-700 mb-2">Reservas Hoy</h2>
-          <p className="text-5xl font-bold text-blue-600">{totalReservasHoy}</p>
-        </div>
-        <div className="bg-white shadow-md rounded-lg p-6 text-center">
-          <h2 className="text-xl font-semibold text-gray-700 mb-2">Mesas Ocupadas</h2>
-          <p className="text-5xl font-bold text-red-600">{mesasOcupadas}</p>
-        </div>
-        <div className="bg-white shadow-md rounded-lg p-6 text-center">
-          <h2 className="text-xl font-semibold text-gray-700 mb-2">Mesas Disponibles</h2>
-          <p className="text-5xl font-bold text-green-600">{mesasDisponibles}</p>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-white shadow-md rounded-lg p-6">
-          <h2 className="text-xl font-semibold mb-4 text-gray-700">Reservas del Día</h2>
-          {reservasDelDia.length === 0 ? (
-            <p className="text-gray-600">No hay reservas para hoy.</p>
-          ) : (
-            <ul className="divide-y divide-gray-200">
-              {reservasDelDia.map((reserva) => (
-                <li key={reserva.id} className="py-3">
-                  <p className="text-lg font-medium text-gray-900">Hora: {reserva.hora}</p>
-                  <p className="text-sm text-gray-600">Cliente: {reserva.cliente?.nombre} {reserva.cliente?.apellido}</p>
-                  <p className="text-sm text-gray-600">Mesa: {reserva.mesa?.numero} (Capacidad: {reserva.mesa?.capacidad})</p>
-                  <p className="text-sm text-gray-600">Personas: {reserva.numeroPersonas}</p>
-                  <p className="text-sm text-gray-600">Estado: {reserva.estado}</p>
-                </li>
-              ))}
-            </ul>
+    <div className="p-4 bg-white shadow-md rounded-lg">
+      <h1 className="text-3xl font-bold mb-6 text-gray-800">Calendario de Reservas</h1>
+      <div className="calendar-container">
+        <FullCalendar
+          plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
+          initialView="timeGridWeek"
+          headerToolbar={{
+            left: 'prev,next today',
+            center: 'title',
+            right: 'dayGridMonth,timeGridWeek,timeGridDay'
+          }}
+          events={events}
+          height="auto"
+          locale="es"
+          slotMinTime="09:00:00"
+          slotMaxTime="23:00:00"
+          eventContent={(arg) => (
+            <div className="p-1">
+              <b>{arg.timeText}</b>
+              <p className="text-sm truncate">{arg.event.title}</p>
+            </div>
           )}
-        </div>
-
-        <div className="bg-white shadow-md rounded-lg p-6">
-          <h2 className="text-xl font-semibold mb-4 text-gray-700">Clientes (Todos)</h2>
-          {clientes.length === 0 ? (
-            <p className="text-gray-600">No hay clientes registrados.</p>
-          ) : (
-            <ul className="divide-y divide-gray-200">
-              {clientes.map((cliente) => (
-                <li key={cliente.id} className="py-3">
-                  <p className="text-lg font-medium text-gray-900">{cliente.nombre} {cliente.apellido}</p>
-                  <p className="text-sm text-gray-600">Email: {cliente.email}</p>
-                  <p className="text-sm text-gray-600">Teléfono: {cliente.telefono}</p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+        />
       </div>
+      <style>{`
+        .fc-header-toolbar {
+          margin-bottom: 1.5rem;
+        }
+        .fc-button {
+          background-color: #3b82f6 !important;
+          border-color: #3b82f6 !important;
+          color: white !important;
+        }
+        .fc-button:hover {
+          background-color: #2563eb !important;
+        }
+        .fc-event {
+          cursor: pointer;
+        }
+        .fc-event-main {
+          padding: 4px;
+        }
+        .fc-daygrid-event {
+          white-space: normal;
+        }
+      `}</style>
     </div>
   );
 };
