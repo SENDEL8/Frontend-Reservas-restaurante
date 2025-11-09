@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import ReservaService, { CreateReservaDto } from '../services/reserva.service';
-import MesaService, { Mesa } from '../services/mesa.service';
-import ClienteService, { Cliente, CreateClienteDto } from '../services/cliente.service';
+import ReservaService, { type CreateReservaDto } from '../services/reserva.service';
+import MesaService, { type Mesa } from '../services/mesa.service';
+import ClienteService, { type Cliente, type CreateClienteDto } from '../services/cliente.service';
 import { useNavigate } from 'react-router-dom';
 
 const ReservationForm: React.FC = () => {

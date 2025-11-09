@@ -1,6 +1,6 @@
 import api from './api';
-import { Mesa } from './mesa.service'; // Assuming Mesa interface is defined here or will be
-import { Cliente } from './cliente.service'; // Assuming Cliente interface is defined here or will be
+import { type Mesa } from './mesa.service'; // Assuming Mesa interface is defined here or will be
+import { type Cliente } from './cliente.service'; // Assuming Cliente interface is defined here or will be
 
 export interface Reserva {
   id: number;

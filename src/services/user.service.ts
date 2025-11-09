@@ -1,11 +1,7 @@
 import api from './api';
 
-// Define RoleName enum locally for frontend use
-export enum RoleName {
-  ADMIN = 'admin',
-  RECEPCIONISTA = 'recepcionista',
-  VIEWER = 'viewer',
-}
+// Define RoleName type locally for frontend use
+export type RoleName = 'admin' | 'recepcionista' | 'viewer';
 
 // Define Role interface locally for frontend use
 export interface Role {

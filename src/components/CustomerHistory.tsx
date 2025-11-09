@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import ClienteService, { Cliente } from '../services/cliente.service';
-import { Reserva } from '../services/reserva.service'; // Assuming Reserva interface is defined here or will be
+import ClienteService, { type Cliente } from '../services/cliente.service';
+import { type Reserva } from '../services/reserva.service'; // Assuming Reserva interface is defined here or will be
 
 const CustomerHistory: React.FC = () => {
   const [clientes, setClientes] = useState<Cliente[]>([]);

@@ -32,7 +32,15 @@ const TableManagement: React.FC = () => {
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: name === 'numero' || name === 'capacidad' ? parseInt(value) : value }));
+    setFormData((prev) => ({
+      ...prev,
+      [name]:
+        name === 'numero' || name === 'capacidad'
+          ? value === ''
+            ? 0
+            : parseInt(value)
+          : value,
+    }));
   };
 
   const handleCreateOrUpdateMesa = async (e: React.FormEvent) => {

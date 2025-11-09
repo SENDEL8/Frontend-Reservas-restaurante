@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import UserService, { User, RegisterUserDto, Role, RoleName } from '../services/user.service'; // Import Role and RoleName from user.service
+import UserService, {type User, type UpdateUserDto, type RegisterUserDto, type Role, type RoleName } from '../services/user.service'; // Import Role and RoleName from user.service
 
 const UserManagement: React.FC = () => {
   const [users, setUsers] = useState<User[]>([]);
@@ -13,7 +13,7 @@ const UserManagement: React.FC = () => {
     nombre: '',
     usuario: '',
     contrasena: '',
-    rol: RoleName.VIEWER, // Default role
+    rol: 'viewer', 
   });
   const [editedUserData, setEditedUserData] = useState<User | null>(null);
   const [editPassword, setEditPassword] = useState<string>('');
@@ -49,7 +49,7 @@ const UserManagement: React.FC = () => {
     try {
       await UserService.registerUser(newUserData);
       setShowCreateModal(false);
-      setNewUserData({ nombre: '', usuario: '', contrasena: '', rol: RoleName.VIEWER });
+      setNewUserData({ nombre: '', usuario: '', contrasena: '', rol: 'viewer' });
       fetchUsersAndRoles();
     } catch (err: any) {
       setError(err.response?.data?.message || 'Failed to create user.');
@@ -92,8 +92,12 @@ const UserManagement: React.FC = () => {
       setEditPassword(''); // Clear password field after update
       fetchUsersAndRoles();
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to update user.');
+      const errorMessage = err.response?.data?.message || 'Failed to update user.';
+      setError(errorMessage);
       console.error('Error updating user:', err);
+      if (err.response?.data) {
+        console.error('Backend error details:', err.response.data);
+      }
     }
   };
 

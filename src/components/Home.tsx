@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import ReservaService, { Reserva } from '../services/reserva.service';
-import MesaService, { Mesa } from '../services/mesa.service';
+import ReservaService, { type Reserva } from '../services/reserva.service';
+import MesaService, { type Mesa } from '../services/mesa.service';
 import { Link } from 'react-router-dom';
 
 const Home: React.FC = () => {

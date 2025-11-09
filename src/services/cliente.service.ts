@@ -1,5 +1,5 @@
 import api from './api';
-import { Reserva } from './reserva.service'; // Assuming Reserva interface is defined here or will be
+import { type Reserva } from './reserva.service'; // Assuming Reserva interface is defined here or will be
 
 export interface Cliente {
   id: number;

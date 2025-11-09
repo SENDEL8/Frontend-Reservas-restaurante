@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import ReservaService, { Reserva } from '../services/reserva.service';
-import MesaService, { Mesa } from '../services/mesa.service';
-import ClienteService, { Cliente } from '../services/cliente.service';
+import ReservaService, { type Reserva } from '../services/reserva.service';
+import MesaService, { type Mesa } from '../services/mesa.service';
+import ClienteService, { type Cliente } from '../services/cliente.service';
 
 const Dashboard: React.FC = () => {
   const [reservasDelDia, setReservasDelDia] = useState<Reserva[]>([]);
